@@ -31,9 +31,17 @@ if get_option('scanner')
         scanner_deps = []
 	scanner_args = [ '-include', 'config.h' ]
 
-	expat_dep = dependency('expat')
+	if host_machine.system() == 'darwin'
+		expat_dep = cc.find_library('expat')
+		# The macOS libexpat does not export XML_GetCurrentLineNumber64(). Set this to true when the minimum
+		# macOS deployment target is at or above the first release that exports it.
+		have_expat_64bit_api = false
+	else
+		expat_dep = dependency('expat')
+		have_expat_64bit_api = expat_dep.version().version_compare('>= 2.9.0')
+	endif
 	scanner_deps += expat_dep
-	if expat_dep.version().version_compare('>= 2.9.0')
+	if have_expat_64bit_api
 		scanner_args += '-DHAVE_EXPAT_64BIT_API=1'
 	endif
 
