@@ -46,6 +46,8 @@
 #ifndef PR_SET_PTRACER
 # define PR_SET_PTRACER 0x59616d61
 #endif
+#elif defined(__APPLE__)
+#include <sys/sysctl.h>
 #endif
 
 #include "test-runner.h"
@@ -312,6 +314,21 @@ is_debugger_attached(void)
 	}
 
 	return rc;
+}
+#elif defined(__APPLE__)
+static int
+is_debugger_attached(void)
+{
+	int mib[] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid() };
+	struct kinfo_proc info = { 0 };
+	size_t size = sizeof(info);
+
+	if (sysctl(mib, sizeof(mib) / sizeof(mib[0]), &info, &size, NULL, 0) == -1) {
+		perror("sysctl");
+		return 0;
+	}
+
+	return (info.kp_proc.p_flag & P_TRACED) != 0;
 }
 #else
 static int
